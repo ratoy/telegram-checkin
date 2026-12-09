@@ -1,3 +1,41 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>登录 · Telegram 签到</title>
-<style>body{font:16px system-ui;background:#f3f6fb;display:grid;place-items:center;min-height:100vh;margin:0;color:#17243a}.card{background:white;padding:32px;border-radius:16px;box-shadow:0 8px 32px #18315318;width:min(360px,85vw)}input,button{box-sizing:border-box;width:100%;padding:12px;margin-top:12px;border:1px solid #ccd5e2;border-radius:9px;font:inherit}button{background:#2864dc;color:white;border:0;cursor:pointer}small{color:#68778c}</style>
-<div class="card"><h2>Telegram 签到管理</h2><small>输入 .env 中设置的管理密码</small><form method="post" action="/login"><input name="password" type="password" placeholder="管理密码" required autofocus><button>登录</button></form></div></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f6f8">
+<title>登录 · Telegram 签到控制台</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/static/favicon.png">
+<link rel="apple-touch-icon" href="/static/logo.png">
+<style>
+:root{--bg:#f5f6f8;--panel:#fff;--line:#e7e9ee;--text:#161a21;--muted:#8a929e;--brand:#2f6bf0;--brand-2:#1f55d0;--danger:#d93a30}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(1200px 600px at 50% -10%,#eaf0ff,transparent),var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:24px}
+.card{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:32px 28px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 24px 60px -32px rgba(16,24,40,.35)}
+.logo{width:56px;height:56px;border-radius:18px;object-fit:cover;display:block;margin-bottom:16px;box-shadow:0 10px 24px -12px rgba(16,24,40,.55)}
+h1{margin:0;font-size:20px;letter-spacing:-.01em}
+p.sub{margin:6px 0 22px;color:var(--muted);font-size:13px}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+input{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fbfcfe;color:inherit;outline:0}
+input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(47,107,240,.14);background:#fff}
+button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:var(--brand);color:#fff;font:inherit;font-weight:600;cursor:pointer;transition:.15s}
+button:hover{background:var(--brand-2)}
+.err{margin-top:14px;padding:10px 12px;border-radius:10px;background:#fdecea;color:var(--danger);font-size:13px}
+@media (prefers-color-scheme:dark){
+ :root{--bg:#0f1218;--panel:#161a22;--line:#252c38;--text:#e8ecf3;--muted:#8b94a3}
+ body{background:radial-gradient(1200px 600px at 50% -10%,#16203a,transparent),var(--bg)}
+ input{background:#10151d}
+}
+</style>
+</head>
+<body>
+<form class="card" method="post" action="/login">
+  <img class="logo" src="/static/logo.png" alt="logo">
+  <h1>签到控制台</h1>
+  <p class="sub">输入 .env 中设置的 ADMIN_PASSWORD</p>
+  <label for="pw">管理密码</label>
+  <input id="pw" name="password" type="password" placeholder="••••••••" required autofocus>
+  <button>登录</button>
+</form>
+</body>
+</html>

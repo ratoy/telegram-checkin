@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f6f8">
 <title>签到控制台 · Telegram</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/static/favicon.png">
+<link rel="apple-touch-icon" href="/static/logo.png">
 <style>
 :root{
   --bg:#f5f6f8;--panel:#fff;--line:#e7e9ee;--line-soft:#f0f2f6;
@@ -37,7 +39,7 @@ h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
 .shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
 .sidebar{position:sticky;top:0;height:100vh;background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px}
 .brand{display:flex;align-items:center;gap:10px;padding:2px 8px 20px;font-size:15px;font-weight:700}
-.brand .mark{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(140deg,var(--brand),#7aa2ff);color:#fff;font-size:15px;font-weight:800;box-shadow:0 6px 16px -6px var(--brand)}
+.brand .mark{width:32px;height:32px;border-radius:11px;object-fit:cover;display:block;flex:none;background:var(--line-soft);box-shadow:0 6px 16px -8px rgba(16,24,40,.45)}
 .brand small{display:block;font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0}
 .nav{display:grid;gap:3px}
 .nav button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);color:var(--text-2);font-size:13.5px;font-weight:520;text-align:left;transition:.15s}
@@ -188,7 +190,7 @@ td.ops{white-space:nowrap;text-align:right}
 <div class="shell">
   <aside class="sidebar">
     <div class="brand">
-      <span class="mark">签</span>
+      <img class="mark" src="/static/logo.png" alt="logo">
       <div>签到控制台<small>Telegram Check-in</small></div>
     </div>
     <nav class="nav" id="sideNav">
