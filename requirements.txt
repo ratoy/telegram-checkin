@@ -1,0 +1,8 @@
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+telethon==1.40.0
+apscheduler==3.11.0
+httpx==0.28.1
+python-multipart==0.0.34
+qrcode==8.2
+itsdangerous==2.2.0

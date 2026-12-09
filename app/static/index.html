@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8">
+<title>签到控制台 · Telegram</title>
+<style>
+:root{
+  --bg:#f5f6f8;--panel:#fff;--line:#e7e9ee;--line-soft:#f0f2f6;
+  --text:#161a21;--text-2:#4a5462;--muted:#8a929e;
+  --brand:#2f6bf0;--brand-2:#1f55d0;--brand-soft:#ebf1ff;
+  --ok:#0f9d58;--ok-soft:#e7f6ed;--warn:#b45309;--warn-soft:#fdf4e6;
+  --danger:#d93a30;--danger-soft:#fdecea;
+  --r:16px;--r-sm:10px;--r-xs:8px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 10px 30px -18px rgba(16,24,40,.28);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0f1216;--panel:#171b21;--line:#262c35;--line-soft:#1e232b;
+    --text:#e8ebef;--text-2:#b6bdc8;--muted:#7d8794;
+    --brand:#5b8dff;--brand-2:#7ba4ff;--brand-soft:#1b2537;
+    --ok:#3ddc97;--ok-soft:#132a20;--warn:#f0b357;--warn-soft:#2a2114;
+    --danger:#ff6b61;--danger-soft:#2c1717;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 30px -18px rgba(0,0,0,.7);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+a{color:var(--brand);text-decoration:none}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+
+/* ---------- 骨架 ---------- */
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 20px;font-size:15px;font-weight:700}
+.brand .mark{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(140deg,var(--brand),#7aa2ff);color:#fff;font-size:15px;font-weight:800;box-shadow:0 6px 16px -6px var(--brand)}
+.brand small{display:block;font-size:11px;font-weight:500;color:var(--muted);letter-spacing:0}
+.nav{display:grid;gap:3px}
+.nav button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);color:var(--text-2);font-size:13.5px;font-weight:520;text-align:left;transition:.15s}
+.nav button .ic{width:18px;text-align:center;font-size:15px;opacity:.85}
+.nav button:hover{background:var(--line-soft);color:var(--text)}
+.nav button.active{background:var(--brand-soft);color:var(--brand-2);font-weight:650}
+.side-foot{margin-top:auto;padding:14px 10px 2px;border-top:1px solid var(--line);color:var(--muted);font-size:11.5px;line-height:1.7}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 28px;height:64px;background:color-mix(in srgb,var(--panel) 86%,transparent);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line);min-width:0}
+.topbar h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-right{display:flex;align-items:center;gap:14px;min-width:0;flex:0 1 auto}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:var(--line-soft);color:var(--text-2);font-size:12px;font-weight:520;min-width:0;max-width:100%}
+.pill #topStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+.pill .dot.on{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 18%,transparent)}
+.content{width:100%;max-width:1180px;margin:0 auto;padding:26px 28px 72px}
+
+/* ---------- 通用组件 ---------- */
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.page-head h2{font-size:21px}
+.page-head .sub{color:var(--muted);font-size:12.5px;margin-top:5px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:var(--r-sm);background:var(--brand);color:#fff;font-size:13px;font-weight:600;transition:.15s;white-space:nowrap}
+.btn:hover{background:var(--brand-2)}
+.btn.ghost{background:var(--line-soft);color:var(--text-2)}
+.btn.ghost:hover{background:var(--line);color:var(--text)}
+.btn.danger{background:var(--danger-soft);color:var(--danger)}
+.btn.danger:hover{background:color-mix(in srgb,var(--danger) 18%,transparent)}
+.btn.sm{padding:6px 11px;font-size:12.5px;border-radius:var(--r-xs)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.card-head h3{font-size:14.5px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--line-soft);color:var(--text-2);white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.bad{background:var(--danger-soft);color:var(--danger)}
+.badge.info{background:var(--brand-soft);color:var(--brand-2)}
+.hint{color:var(--muted);font-size:12.5px;line-height:1.75}
+.divider{height:1px;background:var(--line);margin:16px 0}
+.empty{padding:38px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r-sm);font-size:13px}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;box-shadow:var(--shadow)}
+.kpi span{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.kpi b{font-size:26px;font-weight:680;letter-spacing:-.02em}
+.kpi small{font-size:12px;color:var(--muted);font-weight:500;margin-left:3px}
+
+/* 任务卡 */
+.tasklist{display:grid;gap:10px}
+.task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel);transition:.15s}
+.task:hover{border-color:color-mix(in srgb,var(--brand) 35%,var(--line))}
+.task-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:640;flex-wrap:wrap}
+.task-sub{color:var(--text-2);font-size:12.5px;margin-top:4px;overflow-wrap:anywhere}
+.task-sub.dim{color:var(--muted)}
+.task-sub b{font-weight:600;color:var(--text)}
+.task-side{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+
+/* 开关 */
+.switch{position:relative;width:42px;height:24px;border-radius:999px;background:var(--line);transition:.2s;flex:0 0 auto}
+.switch i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on{background:var(--ok)}
+.switch.on i{left:21px}
+
+/* 进度条 */
+.progress{height:7px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand),#79a3ff);transition:width .4s}
+.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* 表格 */
+.table-wrap{overflow:auto;margin:0 -4px;padding:0 4px}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line-soft);font-size:12.5px;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--line-soft)}
+td.det{max-width:360px;color:var(--text-2)}
+td.det .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+td.ops{white-space:nowrap;text-align:right}
+
+/* 表单 */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-size:12.5px;font-weight:600;color:var(--text-2)}
+.field input,.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:var(--r-xs);background:var(--panel);color:var(--text);outline:0;transition:.15s;font-size:13px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 15%,transparent)}
+.field textarea{min-height:76px;resize:vertical}
+.inp{padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-xs);background:var(--panel);color:var(--text);outline:0;min-width:0}
+.inp:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 15%,transparent)}
+.field .hint{font-size:11.5px}
+.inline{display:flex;gap:8px}
+.inline>*{flex:1;min-width:0}
+.actions-list{display:grid;gap:8px}
+.action-row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:8px;align-items:center}
+.action-row select,.action-row input{padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-xs);background:var(--panel);min-width:0}
+.action-row button{padding:8px 11px;border-radius:var(--r-xs);background:var(--danger-soft);color:var(--danger);font-size:12px;font-weight:600}
+
+/* 弹窗 */
+.modal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-start;justify-content:center;padding:5vh 16px;background:rgba(12,17,26,.45);backdrop-filter:blur(2px);overflow:auto}
+.modal.open{display:flex}
+.dialog{width:min(760px,100%);background:var(--panel);border-radius:18px;padding:22px 24px;box-shadow:0 24px 70px -20px rgba(0,0,0,.5)}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.dialog-head h2{font-size:17px}
+.x{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:20px;color:var(--muted);background:var(--line-soft)}
+.x:hover{background:var(--line);color:var(--text)}
+
+/* 提示 */
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);z-index:80;max-width:min(90vw,520px);padding:11px 17px;border-radius:12px;background:#10161f;color:#fff;font-size:13px;box-shadow:0 16px 40px -12px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.22s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* 移动端底部导航 */
+.tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabbar .nav{display:grid;grid-template-columns:repeat(6,1fr);gap:0}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:10px;color:var(--muted);font-size:10.5px;font-weight:520}
+.tabbar button .ic{font-size:17px;line-height:1}
+.tabbar button.active{color:var(--brand)}
+
+@media(max-width:980px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .tabbar{display:block}
+  .topbar{padding:0 14px;height:56px;gap:8px}
+  .topbar h1{font-size:15px}
+  .pill #topStatus{max-width:86px}
+  .content{padding:16px 14px calc(84px + env(safe-area-inset-bottom))}
+  .page-head{gap:12px;margin-bottom:16px}
+  .page-head h2{font-size:19px}
+  .page-head .toolbar{width:100%}
+  .page-head .toolbar .btn{flex:1;justify-content:center}
+  .task{grid-template-columns:1fr;gap:12px}
+  .task-side{justify-content:flex-start}
+  .form-grid{grid-template-columns:1fr}
+  .dialog{padding:18px 16px;border-radius:16px}
+  .modal{padding:3vh 10px}
+  .action-row{grid-template-columns:104px minmax(0,1fr) auto}
+  .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .kpi b{font-size:23px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="mark">签</span>
+      <div>签到控制台<small>Telegram Check-in</small></div>
+    </div>
+    <nav class="nav" id="sideNav">
+      <button class="active" data-page="home"><span class="ic">◧</span>总览</button>
+      <button data-page="tasks"><span class="ic">✓</span>签到任务</button>
+      <button data-page="account"><span class="ic">◉</span>Telegram 账号</button>
+      <button data-page="notices"><span class="ic">◔</span>通知机器人</button>
+      <button data-page="history"><span class="ic">▤</span>执行记录</button>
+      <button data-page="settings"><span class="ic">⚙</span>设置</button>
+    </nav>
+    <div class="side-foot">轻量自托管 · Docker / ARM64<br>数据保存在本机 data 目录</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1 id="topTitle">总览</h1>
+      <div class="top-right">
+        <span class="pill"><i class="dot" id="dot"></i><span id="topStatus">正在连接</span></span>
+        <form method="post" action="/logout"><button class="btn ghost sm">退出</button></form>
+      </div>
+    </header>
+    <main class="content" id="page"></main>
+  </div>
+</div>
+
+<nav class="tabbar"><div class="nav" id="tabNav">
+  <button class="active" data-page="home"><span class="ic">◧</span>总览</button>
+  <button data-page="tasks"><span class="ic">✓</span>任务</button>
+  <button data-page="account"><span class="ic">◉</span>账号</button>
+  <button data-page="notices"><span class="ic">◔</span>通知</button>
+  <button data-page="history"><span class="ic">▤</span>记录</button>
+  <button data-page="settings"><span class="ic">⚙</span>设置</button>
+</div></nav>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="taskModal">
+  <div class="dialog">
+    <div class="dialog-head"><h2 id="modalTitle">新建签到任务</h2><button class="x" onclick="closeTask()">×</button></div>
+    <form id="taskForm" onsubmit="saveTask(event)">
+      <input type="hidden" id="taskId">
+      <div class="form-grid">
+        <div class="field"><label>任务名称</label><input id="fName" placeholder="留空自动使用机器人名称"></div>
+        <div class="field"><label>目标机器人用户名</label><input id="fTarget" placeholder="@example_bot 或粘贴 t.me 链接" onchange="autoName()" required></div>
+        <div class="field"><label>从账号会话拉取（可选）</label><div class="inline"><select id="fChat" onchange="pickChat()"><option value="">手动输入</option></select><button class="btn ghost sm" type="button" onclick="loadChats(true)">刷新</button></div></div>
+        <div class="field"><label>每天开始时间</label><input id="fTime" type="time" value="00:00" required></div>
+        <div class="field"><label>每天结束时间（留空=按点执行）</label><input id="fEndTime" type="time"><div class="hint">填写后在这段时间内随机挑时刻开始，再按账号顺序逐条执行。</div></div>
+        <div class="field"><label>时区</label><input id="fTimezone" value="Asia/Shanghai" required></div>
+        <div class="field"><label>等待机器人回复（秒）</label><input id="fWait" type="number" min="5" max="300" value="30"></div>
+        <div class="field"><label>随机延迟（秒，0=关闭）</label><input id="fRandom" type="number" min="0" max="3600" value="0"></div>
+        <div class="field"><label>失败重试次数</label><input id="fRetry" type="number" min="0" max="5" value="1"></div>
+        <div class="field"><label>任务状态</label><select id="fEnabled"><option value="true">启用</option><option value="false">暂停</option></select></div>
+      </div>
+      <div class="divider"></div>
+      <div class="card-head"><h3>动作流程</h3><button class="btn ghost sm" type="button" onclick="addAction()">＋ 添加动作</button></div>
+      <div class="actions-list" id="actionsList"></div>
+      <p class="hint">send 发送文字 · click 点击按钮 · wait 延迟 · expect 等待并匹配关键词。最常见签到只需一个 send。</p>
+      <div class="field" style="margin-top:12px"><label>额外成功关键词（可选，每行一个）</label><textarea id="fKeywords" placeholder="签到成功&#10;今日已签到"></textarea><div class="hint">填写后会等待机器人回复并匹配关键词；为空则只确认命令已发出。</div></div>
+      <div class="toolbar"><button class="btn" type="submit">保存任务</button><button class="btn ghost" type="button" onclick="closeTask()">取消</button></div>
+    </form>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const titles = {home:'总览',tasks:'签到任务',account:'Telegram 账号',notices:'通知机器人',history:'执行记录',settings:'设置'};
+const HIST_PAGE = 20;
+let page = 'home', tasks = [], accounts = [], notices = [], chats = [], batch = null, today = {success:0,failed:0}, conn = null;
+let editingNotice = 0, histTask = 0, histStatus = '', histOffset = 0, busy = false;
+
+/* ---------- 基础 ---------- */
+async function api(url, opts = {}) {
+  const r = await fetch(url, {...opts, headers: {'Content-Type':'application/json', ...(opts.headers||{})}});
+  if (r.status === 401) { location.href = '/login'; throw new Error('登录已过期'); }
+  let d = {};
+  try { d = await r.json(); } catch {}
+  if (!r.ok) throw new Error(d.detail || '请求失败（' + r.status + '）');
+  return d;
+}
+let toastTimer = 0;
+function toast(t) {
+  const el = $('toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtTime(s) {
+  if (!s) return '';
+  let t = String(s);
+  if (!/[zZ]$/.test(t) && !/[+-]\d{2}:\d{2}$/.test(t)) t += 'Z';
+  const d = new Date(t);
+  if (isNaN(d)) return String(s).replace('T',' ');
+  return d.toLocaleString('zh-CN', {timeZone:'Asia/Shanghai', hour12:false})
+    .replace(/\//g,'-')
+    .replace(/(\d{1,2}:\d{2}):00$/, '$1');
+}
+function fmtClock(s) { const v = fmtTime(s); return v.length > 11 ? v.slice(11) : v; }
+function statusText(s) { return {success:'成功',failed:'失败',interrupted:'已中断',running:'运行中'}[s] || s; }
+function statusClass(s) { return s === 'success' ? 'ok' : s === 'failed' ? 'bad' : s === 'running' ? 'info' : 'warn'; }
+
+/* ---------- 路由 ---------- */
+function go(p) {
+  page = p;
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === p));
+  $('topTitle').textContent = titles[p];
+  window.scrollTo({top:0});
+  render();
+}
+document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.page));
+
+/* ---------- 数据刷新 ---------- */
+async function refresh(silent) {
+  try {
+    const o = await api('/api/overview');
+    tasks = o.tasks || [];
+    accounts = o.accounts || [];
+    batch = o.batch || null;
+    today = o.today || {success:0, failed:0};
+    conn = o.status || null;
+    document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+    $('topTitle').textContent = titles[page];
+    const online = accounts.filter(a => a.authorized).length;
+    $('dot').classList.toggle('on', online > 0);
+    $('topStatus').textContent = online ? `${online}/${accounts.length} 个账号已登录` : '账号未登录';
+    await render();
+  } catch (e) {
+    if (!silent) toast(e.message);
+  }
+}
+
+/* ---------- 组件 ---------- */
+function batchBanner() {
+  if (!batch || !batch.running) return '';
+  const acc = batch.account_id ? accounts.find(a => a.id === batch.account_id) : null;
+  const pct = batch.total ? Math.round(batch.done / batch.total * 100) : 0;
+  return `<section class="card">
+    <div class="card-head">
+      <h3><span class="pulse">●</span> 正在执行${batch.manual ? '（手动）' : '（定时）'}</h3>
+      <span class="hint">${batch.done}/${batch.total}${batch.failed ? ' · 失败 ' + batch.failed : ''}</span>
+    </div>
+    <div class="hint">${batch.task_name ? '当前：' + esc(acc ? acc.name : '账号 ' + batch.account_id) + ' · ' + esc(batch.task_name) : '等待随机延迟开始'}</div>
+    <div class="progress"><i style="width:${pct}%"></i></div>
+  </section>`;
+}
+
+function taskCard(t) {
+  const acc = accounts.find(a => a.id === t.account_id);
+  const plan = t.run_end_time ? `每天 ${esc(t.run_time)}–${esc(t.run_end_time)}` : `每天 ${esc(t.run_time)}`;
+  const q = (t.queue_total > 1 && t.queue_pos) ? ` · 队列 ${t.queue_pos}/${t.queue_total}` : '';
+  const next = t.enabled && t.next_run ? `下次 ${esc(fmtTime(t.next_run))}${q}` : '未排期';
+  const lr = t.last_run;
+  const last = lr ? `上次 ${esc(fmtTime(lr.started_at))} · ${statusText(lr.status)}` : '还没执行过';
+  const fail = t.fail_streak ? `<span class="badge bad">连败 ${t.fail_streak}</span>` : '';
+  return `<article class="task">
+    <div>
+      <div class="task-title">${esc(t.name)}
+        <span class="badge ${t.enabled ? 'ok' : ''}">${t.enabled ? '运行中' : '已暂停'}</span>${fail}
+      </div>
+      <div class="task-sub"><b>${esc(acc ? acc.name : '账号 ' + t.account_id)}</b> → <span class="mono">${esc(t.target)}</span> · ${plan} · ${t.actions.length || 1} 个动作 · 重试 ${t.retry_count}</div>
+      <div class="task-sub dim">${next} · ${last}</div>
+    </div>
+    <div class="task-side">
+      <button class="switch ${t.enabled ? 'on' : ''}" title="${t.enabled ? '暂停' : '启用'}" onclick="toggleTask(${t.id})"><i></i></button>
+      <button class="btn sm" onclick="runTask(${t.id})">立即运行</button>
+      <button class="btn ghost sm" onclick="editTask(${t.id})">编辑</button>
+      <button class="btn danger sm" onclick="deleteTask(${t.id})">删除</button>
+    </div>
+  </article>`;
+}
+
+function taskGroups() {
+  const groups = [];
+  accounts.forEach((a, i) => {
+    const items = tasks.filter(t => t.account_id === a.id);
+    if (items.length) groups.push({index: i + 1, name: a.name, authorized: a.authorized, items});
+  });
+  const orphan = tasks.filter(t => !accounts.some(a => a.id === t.account_id));
+  if (orphan.length) groups.push({index: 0, name: '未归属账号', authorized: false, items: orphan});
+  return groups;
+}
+
+function runTable(rows, withActions) {
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>任务</th><th>账号</th><th>目标</th><th>结果</th><th>开始时间</th><th>详情</th>${withActions ? '<th>操作</th>' : ''}</tr></thead>
+    <tbody>${rows.map(r => `<tr>
+      <td>${esc(r.task_name)}</td>
+      <td>${esc(r.account_name || '账号 ' + r.account_id)}</td>
+      <td class="mono">${esc(r.target)}</td>
+      <td><span class="badge ${statusClass(r.status)}">${statusText(r.status)}</span></td>
+      <td>${esc(fmtTime(r.started_at))}</td>
+      <td class="det"><span class="clamp">${esc((r.detail || '—').slice(0, 160))}</span></td>
+      ${withActions ? `<td class="ops"><button class="btn ghost sm" onclick="runTask(${r.task_id})">重跑</button> <button class="btn danger sm" onclick="delRun(${r.id})">删除</button></td>` : ''}
+    </tr>`).join('') || `<tr><td colspan="${withActions ? 7 : 6}" class="hint">暂无运行记录</td></tr>`}</tbody>
+  </table></div>`;
+}
+
+/* ---------- 页面 ---------- */
+async function render() {
+  const box = $('page');
+  if (page === 'home') return renderHome(box);
+  if (page === 'tasks') return renderTasks(box);
+  if (page === 'account') return renderAccount(box);
+  if (page === 'notices') return renderNotices(box);
+  if (page === 'history') return renderHistory(box);
+  return renderSettings(box);
+}
+
+async function renderHome(box) {
+  let runs = [];
+  try { const d = await api('/api/runs?limit=8'); runs = Array.isArray(d) ? d : (d.items || []); } catch {}
+  const enabled = tasks.filter(t => t.enabled).length;
+  const rate = runs.length ? Math.round(runs.filter(r => r.status === 'success').length / runs.length * 100) : 0;
+  box.innerHTML = `
+    <div class="page-head">
+      <div><h2>欢迎回来</h2><div class="sub">管理 Telegram 自动签到与运行状态</div></div>
+      <div class="toolbar">
+        <button class="btn ghost" onclick="runAll()">全部运行</button>
+        <button class="btn" onclick="openTask()">＋ 新建任务</button>
+      </div>
+    </div>
+    ${batchBanner()}
+    <div class="kpis">
+      <div class="kpi"><span>任务总数</span><b>${tasks.length}<small>个</small></b></div>
+      <div class="kpi"><span>启用中</span><b>${enabled}<small>个</small></b></div>
+      <div class="kpi"><span>今日成功</span><b style="color:var(--ok)">${today.success}<small>次</small></b></div>
+      <div class="kpi"><span>今日失败</span><b style="color:${today.failed ? 'var(--danger)' : 'var(--text)'}">${today.failed}<small>次</small></b></div>
+    </div>
+    <section class="card">
+      <div class="card-head"><h3>签到任务</h3><button class="btn ghost sm" onclick="go('tasks')">查看全部</button></div>
+      <div class="tasklist">${tasks.slice(0, 5).map(taskCard).join('') || '<div class="empty">还没有任务，先创建一个签到任务</div>'}</div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>最近执行</h3><span class="hint">近 ${runs.length} 次成功率 ${rate}%</span></div>
+      ${runTable(runs)}
+    </section>`;
+}
+
+function renderTasks(box) {
+  const groups = taskGroups();
+  box.innerHTML = `
+    <div class="page-head">
+      <div><h2>签到任务</h2><div class="sub">按任务设置命令、执行时间和成功判定；任务按所属账号分组</div></div>
+      <button class="btn" onclick="openTask()">＋ 新建任务</button>
+    </div>
+    ${batchBanner()}
+    ${groups.map(g => `<section class="card">
+      <div class="card-head">
+        <h3>${g.index ? '账号 ' + g.index + ' · ' : ''}${esc(g.name)} <span class="badge ${g.authorized ? 'ok' : ''}">${g.authorized ? '已登录' : '未登录'}</span></h3>
+        <span class="hint">${g.items.length} 个任务</span>
+      </div>
+      <div class="tasklist">${g.items.map(taskCard).join('')}</div>
+    </section>`).join('') || '<section class="card"><div class="empty">暂无任务。点击“新建任务”开始配置。</div></section>'}`;
+}
+
+async function renderAccount(box) {
+  let c = {};
+  try { c = await api('/api/config'); } catch {}
+  box.innerHTML = `
+    <div class="page-head"><div><h2>Telegram 账号</h2><div class="sub">每个账号有独立登录会话，任务可指定使用哪个账号</div></div></div>
+    <section class="card">
+      <div class="card-head"><h3>共享 API 凭据</h3><span class="badge ${c.api_id_set && c.api_hash_set ? 'ok' : 'warn'}">${c.api_id_set && c.api_hash_set ? '已配置' : '待配置'}</span></div>
+      <div class="form-grid">
+        <div class="field"><label>API ID</label><input id="api_id" inputmode="numeric" placeholder="从 my.telegram.org 获取"></div>
+        <div class="field"><label>API Hash</label><input id="api_hash" type="password" placeholder="${c.api_hash_set ? '已保存，留空保持不变' : '从 my.telegram.org 获取'}"></div>
+      </div>
+      <button class="btn" onclick="saveApiCredentials()">保存凭据</button>
+      <p class="hint" style="margin-top:10px">同一组 API ID / Hash 可供所有账号共用。</p>
+    </section>
+    <div class="card-head" style="margin:22px 0 12px"><h3>账号列表（${accounts.length}）</h3></div>
+    <div class="tasklist">${accounts.map((a, ai) => `<section class="card">
+      <div class="card-head"><h3>账号 ${ai + 1} · ${esc(a.name)}</h3><span class="badge ${a.authorized ? 'ok' : 'warn'}">${a.authorized ? '已登录' : '未登录'}</span></div>
+      <div class="form-grid">
+        <div class="field" style="grid-column:1/-1"><label>手机号（含国家区号）</label>
+          <input id="ap-${a.id}" value="${esc(a.phone)}" placeholder="+86…"${a.phone_hidden ? ' readonly style="background:var(--line-soft);color:var(--muted)"' : ''}>
+          <div class="hint">${a.phone_hidden ? '已登录，号码已隐藏；需要换号请先删除账号再重新添加。' : '账号名称会在登录成功后自动取 Telegram 昵称。'}</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        ${a.phone_hidden ? '' : `<button class="btn ghost sm" onclick="saveTelegramAccount(${a.id})">保存手机号</button>`}
+        <button class="btn sm" onclick="startQr(${a.id})">扫码登录</button>
+        <button class="btn ghost sm" onclick="sendCode(${a.id})">验证码登录</button>
+        <input id="code-${a.id}" class="inp" placeholder="验证码" style="max-width:120px">
+        <input id="twofa-${a.id}" class="inp" type="password" placeholder="两步验证密码" style="max-width:170px">
+        <button class="btn ghost sm" onclick="verifyCode(${a.id})">验证</button>
+        <button class="btn danger sm" onclick="deleteAccount(${a.id})">删除账号</button>
+      </div>
+      <div id="qrbox-${a.id}"></div>
+    </section>`).join('')}</div>
+    <section class="card" style="margin-top:14px">
+      <h3 style="margin-bottom:12px">添加 Telegram 账号</h3>
+      <div class="form-grid"><div class="field"><label>手机号（含国家区号）</label><input id="newAPhone" placeholder="+86…"></div></div>
+      <button class="btn" onclick="addTelegramAccount()">添加账号</button>
+      <p class="hint" style="margin-top:10px">只需填手机号；账号名称在登录成功后自动同步昵称。</p>
+    </section>`;
+}
+
+async function renderNotices(box) {
+  notices = await api('/api/notifications');
+  box.innerHTML = `
+    <div class="page-head"><div><h2>通知机器人</h2><div class="sub">每个任务推送 / 每日汇总 / 仅失败推送；内容不含机器人回执正文</div></div></div>
+    <section class="card">
+      <h3 style="margin-bottom:14px">${editingNotice ? '编辑通知机器人' : '添加通知机器人'}</h3>
+      <div class="form-grid">
+        <div class="field"><label>备注名称</label><input id="nName" placeholder="例如：手机通知"></div>
+        <div class="field"><label>Chat ID</label><input id="nChat" placeholder="个人或群组 Chat ID"></div>
+        <div class="field"><label>通知模式</label><select id="nMode">
+          <option value="per_task">每个任务执行后推送</option>
+          <option value="digest">每日汇总一次</option>
+          <option value="failure_only">仅失败时推送</option>
+        </select></div>
+        <div class="field"><label>汇总时间（仅汇总模式）</label><input id="nDigest" type="time" value="00:15"></div>
+        <div class="field" style="grid-column:1/-1"><label>Bot Token</label><input id="nToken" type="password" placeholder="从 BotFather 获取"></div>
+      </div>
+      <div class="toolbar">
+        <button class="btn" onclick="saveNotice()">${editingNotice ? '保存修改' : '添加机器人'}</button>
+        ${editingNotice ? '<button class="btn ghost" onclick="cancelNoticeEdit()">取消编辑</button>' : ''}
+      </div>
+      <p class="hint" style="margin-top:10px">先在 Telegram 中打开通知 Bot 发送 /start；群通知先把 Bot 拉进群。</p>
+    </section>
+    <section class="card">
+      <div class="card-head"><h3>已配置（${notices.length}）</h3></div>
+      <div class="tasklist">${notices.map(n => `<article class="task">
+        <div>
+          <div class="task-title">${esc(n.name)} <span class="badge ${n.enabled ? 'info' : ''}">${noticeModeLabel(n.mode)}${n.enabled ? '' : ' · 已暂停'}</span></div>
+          <div class="task-sub">Chat ID <span class="mono">${esc(n.chat_id)}</span>${n.mode === 'digest' ? ' · 每天 ' + esc(n.digest_time) + ' 汇总' : ''}</div>
+          <div class="task-sub dim">最近推送：${n.last_sent_at ? esc(fmtTime(n.last_sent_at)) + (n.last_sent_ok ? ' 成功' : ' 失败' + (n.last_error ? '（' + esc(n.last_error) + '）' : '')) : '—'}</div>
+        </div>
+        <div class="task-side">
+          <button class="btn ghost sm" onclick="toggleNotice(${n.id})">${n.enabled ? '暂停' : '启用'}</button>
+          <button class="btn ghost sm" onclick="testNotice(${n.id})">发送测试</button>
+          <button class="btn ghost sm" onclick="editNotice(${n.id})">编辑</button>
+          <button class="btn danger sm" onclick="delNotice(${n.id})">删除</button>
+        </div>
+      </article>`).join('') || '<div class="empty">还没有通知机器人</div>'}</div>
+    </section>`;
+  if (editingNotice) {
+    const n = notices.find(x => x.id === editingNotice);
+    if (n) { $('nName').value = n.name; $('nChat').value = n.chat_id; $('nMode').value = n.mode; $('nDigest').value = n.digest_time || '00:15'; }
+  }
+}
+
+async function renderHistory(box) {
+  const qs = '/api/runs?limit=' + HIST_PAGE + '&offset=' + histOffset + (histTask ? '&task_id=' + histTask : '') + (histStatus ? '&status=' + histStatus : '');
+  const d = await api(qs);
+  const rows = Array.isArray(d) ? d : (d.items || []);
+  const total = Array.isArray(d) ? rows.length : (d.total || 0);
+  const tOpts = '<option value="0">全部任务</option>' + taskGroups().map(g =>
+    `<optgroup label="${esc((g.index ? '账号 ' + g.index + ' · ' : '') + g.name)}">${g.items.map(t => `<option value="${t.id}"${histTask === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
+  const sOpts = ['', 'success', 'failed', 'interrupted', 'running'].map(s =>
+    `<option value="${s}"${histStatus === s ? ' selected' : ''}>${s ? statusText(s) : '全部结果'}</option>`).join('');
+  const from = total ? histOffset + 1 : 0, to = Math.min(histOffset + rows.length, total);
+  const exportUrl = '/api/runs/export' + ((histTask || histStatus) ? '?' + [histTask ? 'task_id=' + histTask : '', histStatus ? 'status=' + histStatus : ''].filter(Boolean).join('&') : '');
+  box.innerHTML = `
+    <div class="page-head">
+      <div><h2>执行记录</h2><div class="sub">共 ${total} 条，当前 ${from}–${to}</div></div>
+      <div class="toolbar">
+        <a class="btn ghost" href="${exportUrl}">导出 CSV</a>
+        <button class="btn ghost" onclick="render()">刷新</button>
+        <button class="btn danger" onclick="clearRuns()">清空记录</button>
+      </div>
+    </div>
+    <section class="card">
+      <div class="inline" style="margin-bottom:12px">
+        <select onchange="histTask=+this.value;histOffset=0;render()" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)">${tOpts}</select>
+        <select onchange="histStatus=this.value;histOffset=0;render()" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)">${sOpts}</select>
+      </div>
+      ${runTable(rows, true)}
+      <div class="toolbar" style="justify-content:flex-end;margin-top:14px">
+        <button class="btn ghost sm" ${histOffset ? '' : 'disabled'} onclick="histOffset=${Math.max(0, histOffset - HIST_PAGE)};render()">上一页</button>
+        <button class="btn ghost sm" ${histOffset + HIST_PAGE < total ? '' : 'disabled'} onclick="histOffset=${histOffset + HIST_PAGE};render()">下一页</button>
+      </div>
+    </section>`;
+}
+
+function renderSettings(box) {
+  box.innerHTML = `
+    <div class="page-head"><div><h2>设置</h2><div class="sub">运行环境与数据说明</div></div></div>
+    <section class="card">
+      <h3>部署</h3>
+      <p class="hint" style="margin-top:8px">单容器 + SQLite + 轻量前端，适合 ARM64 的 Docker 环境。支持多个 Telegram 账号，时区按任务单独配置。</p>
+      <div class="divider"></div>
+      <h3>数据与安全</h3>
+      <p class="hint" style="margin-top:8px">登录会话、API Hash、Bot Token 和执行记录都保存在挂载的 data 目录。数据库未加密，请限制目录权限并定期备份；不要把这个端口直接暴露到公网。</p>
+      <div class="divider"></div>
+      <h3>运行信息</h3>
+      <p class="hint" style="margin-top:8px">账号 ${accounts.length} 个 · 任务 ${tasks.length} 个 · 今日成功 ${today.success} / 失败 ${today.failed}</p>
+    </section>`;
+}
+
+/* ---------- 任务操作 ---------- */
+function addAction(kind = 'send', value = '') {
+  const row = document.createElement('div');
+  row.className = 'action-row';
+  row.innerHTML = `<select class="atype">
+      <option value="send">发送文字</option>
+      <option value="click">点击按钮</option>
+      <option value="wait">等待</option>
+      <option value="expect">匹配回复</option>
+    </select><input class="aval" placeholder="命令 / 按钮文字 / 秒数 / 关键词"><button type="button">删除</button>`;
+  row.querySelector('.atype').value = kind;
+  row.querySelector('.aval').value = value;
+  const sync = () => {
+    const x = row.querySelector('.atype').value;
+    row.querySelector('.aval').placeholder = x === 'wait' ? '等待秒数' : x === 'expect' ? '成功关键词，逗号分隔' : x === 'click' ? '按钮文字' : '发送内容';
+  };
+  row.querySelector('.atype').onchange = sync;
+  row.querySelector('button').onclick = () => row.remove();
+  sync();
+  $('actionsList').append(row);
+}
+
+function ensureAccountSelect() {
+  let select = $('fAccount');
+  if (!select) {
+    const f = document.createElement('div');
+    f.className = 'field';
+    f.innerHTML = '<label>使用 Telegram 账号</label><select id="fAccount"></select>';
+    document.querySelector('#taskForm .form-grid').prepend(f);
+    select = $('fAccount');
+  }
+  select.innerHTML = accounts.map(a => `<option value="${a.id}">${esc(a.name)}${a.authorized ? ' · 已登录' : ' · 未登录'}</option>`).join('');
+  select.onchange = () => loadChats(true);
+}
+
+function openTask() {
+  $('modalTitle').textContent = '新建签到任务';
+  $('taskForm').reset();
+  $('taskId').value = '';
+  $('fTime').value = '00:00';
+  $('fEndTime').value = '';
+  $('fTimezone').value = 'Asia/Shanghai';
+  $('fWait').value = 30;
+  $('fRetry').value = 1;
+  $('fRandom').value = 0;
+  $('fEnabled').value = 'true';
+  $('fKeywords').value = '';
+  $('actionsList').innerHTML = '';
+  addAction();
+  $('taskModal').classList.add('open');
+  ensureAccountSelect();
+  loadChats();
+}
+
+function closeTask() { $('taskModal').classList.remove('open'); }
+
+function editTask(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  $('modalTitle').textContent = '编辑签到任务';
+  $('taskId').value = t.id;
+  $('fName').value = t.name;
+  $('fTarget').value = t.target;
+  $('fTime').value = t.run_time;
+  $('fEndTime').value = t.run_end_time || '';
+  $('fTimezone').value = t.timezone;
+  $('fWait').value = t.wait_seconds;
+  $('fRetry').value = t.retry_count;
+  $('fRandom').value = t.random_seconds;
+  $('fEnabled').value = String(!!t.enabled);
+  $('fKeywords').value = (t.success_keywords || []).join('\n');
+  $('actionsList').innerHTML = '';
+  (t.actions || []).forEach(a => addAction(a.type, a.type === 'wait' ? a.seconds : a.type === 'expect' ? (a.keywords || []).join(',') : a.text));
+  if (!t.actions || !t.actions.length) addAction('send', t.command);
+  $('taskModal').classList.add('open');
+  ensureAccountSelect();
+  $('fAccount').value = t.account_id;
+  loadChats();
+}
+
+async function saveTask(e) {
+  e.preventDefault();
+  const actions = [...document.querySelectorAll('.action-row')].map(r => {
+    const type = r.querySelector('.atype').value, v = r.querySelector('.aval').value.trim();
+    if (type === 'wait') return {type, seconds: Number(v || 1)};
+    if (type === 'expect') return {type, keywords: v.split(',').map(x => x.trim()).filter(Boolean)};
+    return {type, text: v};
+  });
+  const payload = {
+    name: $('fName').value, target: $('fTarget').value, account_id: +$('fAccount').value,
+    command: (actions.find(a => a.type === 'send') || {}).text || '',
+    actions, run_time: $('fTime').value, run_end_time: $('fEndTime').value,
+    timezone: $('fTimezone').value, wait_seconds: +$('fWait').value,
+    retry_count: +$('fRetry').value, random_seconds: +$('fRandom').value,
+    enabled: $('fEnabled').value === 'true',
+    success_keywords: $('fKeywords').value.split('\n').map(x => x.trim()).filter(Boolean),
+  };
+  try {
+    const id = $('taskId').value;
+    await api(id ? '/api/tasks/' + id : '/api/tasks', {method: id ? 'PUT' : 'POST', body: JSON.stringify(payload)});
+    closeTask(); toast('任务已保存'); await refresh(true);
+  } catch (err) { toast(err.message); }
+}
+
+async function toggleTask(id) {
+  try {
+    const d = await api('/api/tasks/' + id + '/toggle', {method: 'POST'});
+    toast(d.enabled ? '任务已启用' : '任务已暂停');
+    await refresh(true);
+  } catch (e) { toast(e.message); }
+}
+
+async function runTask(id) {
+  if (busy) return;
+  busy = true;
+  try {
+    const d = await api('/api/tasks/' + id + '/run', {method: 'POST'});
+    toast(d.message || '任务已开始执行…');
+    await refresh(true);
+    const runId = d.run_id;
+    let run = null;
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 3000));
+      const raw = await api('/api/runs?limit=20');
+      const runs = Array.isArray(raw) ? raw : (raw.items || []);
+      run = runs.find(x => x.id === runId) || null;
+      if (run && run.status !== 'running') break;
+    }
+    if (run && run.status !== 'running') {
+      toast((run.status === 'success' ? '执行完成：' : run.status === 'interrupted' ? '执行被中断：' : '执行失败：') + run.detail);
+    } else {
+      toast('任务仍在执行，稍后到执行记录查看');
+    }
+    await refresh(true);
+  } catch (e) { toast(e.message); }
+  finally { busy = false; }
+}
+
+async function runAll() {
+  if (!confirm('立即执行所有已启用任务？正在执行的任务会自动跳过。')) return;
+  try { const d = await api('/api/run', {method: 'POST'}); toast(d.message || '已开始执行'); await refresh(true); }
+  catch (e) { toast(e.message); }
+}
+
+async function deleteTask(id) {
+  if (!confirm('确定删除这个签到任务？')) return;
+  try { await api('/api/tasks/' + id, {method: 'DELETE'}); toast('任务已删除'); await refresh(true); }
+  catch (e) { toast(e.message); }
+}
+
+async function delRun(id) {
+  if (!confirm('删除这条执行记录？')) return;
+  try { await api('/api/runs/' + id, {method: 'DELETE'}); toast('记录已删除'); render(); }
+  catch (e) { toast(e.message); }
+}
+
+async function clearRuns() {
+  if (!confirm('清空全部执行记录？此操作不可恢复。')) return;
+  try { await api('/api/runs/clear', {method: 'POST'}); toast('执行记录已清空'); render(); }
+  catch (e) { toast(e.message); }
+}
+
+/* ---------- 会话拉取 ---------- */
+async function loadChats(manual) {
+  const box = $('fChat');
+  if (!box || !$('fAccount')) return;
+  const acc = +$('fAccount').value;
+  box.innerHTML = '<option value="">加载中…</option>';
+  try {
+    chats = await api('/api/accounts/' + acc + '/chats');
+    if (!chats.length) { box.innerHTML = '<option value="">没有可选的会话</option>'; return; }
+    box.innerHTML = '<option value="">手动输入</option>' + chats.filter(c => c.username)
+      .map(c => `<option value="@${esc(c.username)}">${c.is_bot ? '🤖' : '💬'} ${esc(c.name)} · @${esc(c.username)}</option>`).join('');
+  } catch (e) {
+    box.innerHTML = '<option value="">拉取失败，可手动输入</option>';
+    chats = [];
+    if (manual) toast(e.message);
+  }
+}
+
+function pickChat() {
+  const v = $('fChat').value;
+  if (!v) return;
+  $('fTarget').value = v;
+  const c = chats.find(x => x.username && '@' + x.username === v);
+  $('fName').value = (c && c.name) || v.replace(/^@/, '');
+}
+
+function autoName() {
+  const t = $('fTarget').value.trim();
+  if (!t || $('fName').value.trim()) return;
+  const u = t.startsWith('@') ? t : '@' + t.replace(/^.*t\.me\//i, '');
+  const c = chats.find(x => x.username && '@' + x.username === u);
+  $('fName').value = (c && c.name) || u.replace(/^@/, '');
+}
+
+/* ---------- 账号 ---------- */
+async function saveApiCredentials() {
+  try { await api('/api/config', {method: 'POST', body: JSON.stringify({api_id: $('api_id').value, api_hash: $('api_hash').value})}); toast('API 凭据已保存'); }
+  catch (e) { toast(e.message); }
+}
+async function saveTelegramAccount(id) {
+  try {
+    const acc = accounts.find(a => a.id === id) || {};
+    const inp = $('ap-' + id);
+    const phone = inp ? inp.value : (acc.phone || '');
+    await api('/api/accounts/' + id, {method: 'PUT', body: JSON.stringify({phone})});
+    toast('手机号已保存'); await refresh(true);
+  } catch (e) { toast(e.message); }
+}
+async function addTelegramAccount() {
+  try { await api('/api/accounts', {method: 'POST', body: JSON.stringify({phone: $('newAPhone').value})}); toast('账号已添加，登录后自动取昵称'); await refresh(true); }
+  catch (e) { toast(e.message); }
+}
+async function deleteAccount(id) {
+  if (!confirm('删除账号并注销该设备上的 Telegram 会话？关联任务需要先删除或改派。')) return;
+  try { await api('/api/accounts/' + id, {method: 'DELETE'}); toast('账号已删除'); await refresh(true); }
+  catch (e) { toast(e.message); }
+}
+async function sendCode(id) {
+  try {
+    await saveTelegramAccount(id);
+    const d = await api('/api/login-code', {method: 'POST', body: JSON.stringify({account_id: id})});
+    toast(d.message);
+  } catch (e) { toast(e.message); }
+}
+async function verifyCode(id) {
+  try {
+    const d = await api('/api/verify-code', {method: 'POST', body: JSON.stringify({account_id: id, code: $('code-' + id).value, password: $('twofa-' + id).value})});
+    toast(d.password_required ? '请填写两步验证密码后再次验证' : 'Telegram 登录成功');
+    await refresh(true);
+  } catch (e) { toast(e.message); }
+}
+async function startQr(id) {
+  try {
+    const d = await api('/api/accounts/' + id + '/qr', {method: 'POST'});
+    renderQr(id, d);
+    const timer = setInterval(async () => {
+      try {
+        const s = await api('/api/accounts/' + id + '/qr');
+        renderQr(id, s);
+        if (['authorized', 'password_required', 'failed', 'expired'].includes(s.status)) {
+          clearInterval(timer);
+          if (s.status === 'authorized') await refresh(true);
+        }
+      } catch (e) { clearInterval(timer); }
+    }, 2000);
+  } catch (e) { toast(e.message); }
+}
+function renderQr(id, s) {
+  const box = $('qrbox-' + id);
+  if (!box) return;
+  box.innerHTML = `<div class="divider"></div>
+    <div class="inline" style="align-items:center">
+      <img alt="Telegram 登录二维码" src="${s.image || ''}" style="flex:0 0 auto;width:168px;height:168px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;${s.image ? '' : 'display:none'}">
+      <div style="flex:1">
+        <p class="hint">${esc(s.message || '')}</p>
+        ${s.status === 'password_required' ? `<input id="qrpw-${id}" type="password" placeholder="两步验证密码" style="padding:9px 10px;border:1px solid var(--line);border-radius:8px;width:100%;margin-bottom:8px;background:var(--panel)"><button class="btn" onclick="finishQr(${id})">确认密码</button>` : ''}
+        <button class="btn ghost sm" style="margin-top:8px" onclick="cancelQr(${id})">取消扫码</button>
+      </div>
+    </div>`;
+}
+async function finishQr(id) {
+  try { await api('/api/accounts/' + id + '/qr/password', {method: 'POST', body: JSON.stringify({password: $('qrpw-' + id).value})}); toast('扫码登录成功'); await refresh(true); }
+  catch (e) { toast(e.message); }
+}
+async function cancelQr(id) {
+  try { await api('/api/accounts/' + id + '/qr', {method: 'DELETE'}); $('qrbox-' + id).innerHTML = ''; }
+  catch (e) { toast(e.message); }
+}
+
+/* ---------- 通知 ---------- */
+const noticeModes = {per_task: '每个任务推送', digest: '每日汇总', failure_only: '仅失败推送'};
+function noticeModeLabel(m) { return noticeModes[m] || '每个任务推送'; }
+async function saveNotice() {
+  try {
+    const cur = notices.find(n => n.id === editingNotice);
+    const payload = {
+      name: $('nName').value, chat_id: $('nChat').value, mode: $('nMode').value,
+      digest_time: $('nDigest').value || '00:15', enabled: cur ? !!cur.enabled : true,
+    };
+    const token = $('nToken').value.trim();
+    if (token) payload.token = token;
+    if (editingNotice) { await api('/api/notifications/' + editingNotice, {method: 'PUT', body: JSON.stringify(payload)}); toast('通知机器人已更新'); }
+    else { await api('/api/notifications', {method: 'POST', body: JSON.stringify(payload)}); toast('通知机器人已添加'); }
+    editingNotice = 0; render();
+  } catch (e) { toast(e.message); }
+}
+async function toggleNotice(id) {
+  try {
+    const n = notices.find(x => x.id === id);
+    if (!n) return;
+    await api('/api/notifications/' + id, {method: 'PUT', body: JSON.stringify({name: n.name, chat_id: n.chat_id, mode: n.mode, digest_time: n.digest_time, enabled: !n.enabled})});
+    toast(n.enabled ? '已暂停推送' : '已恢复推送');
+    render();
+  } catch (e) { toast(e.message); }
+}
+function editNotice(id) { editingNotice = id; render(); }
+function cancelNoticeEdit() { editingNotice = 0; render(); }
+async function delNotice(id) {
+  if (!confirm('删除这个通知机器人？')) return;
+  try { await api('/api/notifications/' + id, {method: 'DELETE'}); if (editingNotice === id) editingNotice = 0; render(); }
+  catch (e) { toast(e.message); }
+}
+async function testNotice(id) {
+  try { await api('/api/notifications/' + id + '/test', {method: 'POST'}); toast('测试通知已发送'); }
+  catch (e) { toast(e.message); }
+}
+
+/* ---------- 启动 ---------- */
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTask(); });
+refresh();
+setInterval(() => {
+  if (['home', 'tasks', 'history'].includes(page) && !$('taskModal').classList.contains('open')) refresh(true);
+}, 30000);
+</script>
+</body>
+</html>
